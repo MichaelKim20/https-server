@@ -55,14 +55,12 @@ export class Config implements IConfig {
 
 export class ServerConfig implements IServerConfig {
     public address: string;
-    public https_port: number;
-    public http_port: number;
-    public protocol: string;
-    public ssl: SSLConfig;
+    public http: HTTPConfig;
+    public https: HTTPSConfig;
 
-    constructor(address?: string, https_port?: number, http_port?: number, protocol?: string, ssl?: SSLConfig) {
+    constructor(address?: string, http?: HTTPConfig, https?: HTTPSConfig) {
         const conf = extend(true, {}, ServerConfig.defaultValue());
-        extend(true, conf, { address, https_port, http_port, protocol, ssl });
+        extend(true, conf, { address, http, https });
 
         if (!ip.isV4Format(conf.address) && !ip.isV6Format(conf.address)) {
             console.error(`${conf.address}' is not appropriate to use as an IP address.`);
@@ -70,19 +68,20 @@ export class ServerConfig implements IServerConfig {
         }
 
         this.address = conf.address;
-        this.https_port = conf.https_port;
-        this.http_port = conf.http_port;
-        this.protocol = conf.protocol;
-        this.ssl = conf.ssl;
+        this.http = conf.http;
+        this.https = conf.https;
     }
 
     public static defaultValue(): IServerConfig {
         return {
             address: "127.0.0.1",
-            https_port: 3300,
-            http_port: 8080,
-            protocol: "http",
-            ssl: {
+            http: {
+                enable: true,
+                port: 8080,
+            },
+            https: {
+                enable: false,
+                port: 3300,
                 cert: "",
                 key: "",
             },
@@ -98,10 +97,12 @@ export class ServerConfig implements IServerConfig {
             process.exit(1);
         }
         this.address = conf.address;
-        this.https_port = conf.https_port || 3300;
-        this.http_port = conf.http_port || 8080;
-        this.protocol = conf.protocol || "http";
-        this.ssl = conf.ssl || { cert: "", key: "" };
+        this.http.enable = conf.http.enable.toString().toLowerCase() === "true";
+        this.http.port = conf.http.port;
+        this.https.enable = conf.https.enable.toString().toLowerCase() === "true";
+        this.https.port = conf.https.port;
+        this.https.cert = conf.https.cert;
+        this.https.key = conf.https.key;
     }
 }
 
@@ -124,17 +125,22 @@ export class LoggingConfig implements ILoggingConfig {
     }
 }
 
-export interface SSLConfig {
+export interface HTTPConfig {
+    enable: boolean;
+    port: number;
+}
+
+export interface HTTPSConfig {
+    enable: boolean;
+    port: number;
     cert: string;
     key: string;
 }
 
 export interface IServerConfig {
     address: string;
-    https_port: number;
-    http_port: number;
-    protocol: string;
-    ssl: SSLConfig;
+    http: HTTPConfig;
+    https: HTTPSConfig;
 }
 
 export interface ILoggingConfig {
